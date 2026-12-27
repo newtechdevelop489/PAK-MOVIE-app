@@ -1,0 +1,7 @@
+name = "zindapakwatch-free-edge"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# Strictly free-tier Cloudflare Workers config (100,000 free requests/day).
+# No KV/R2 paid bindings enabled automatically.

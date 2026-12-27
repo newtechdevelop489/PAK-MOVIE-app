@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Zindapakwatch</string>
+    <string name="brand_wordmark">ZINDAPAKWATCH</string>
+    <string name="brand_tagline">Every story. One destination.</string>
+    <string name="loading_brand_subtitle">Preparing cinema showcase</string>
+
+    <!-- Navigation labels -->
+    <string name="nav_home">Home</string>
+    <string name="nav_explore">Explore</string>
+    <string name="nav_movies">Movies</string>
+    <string name="nav_series">Series</string>
+    <string name="nav_shorts">Shorts</string>
+    <string name="nav_documentaries">Documentaries</string>
+    <string name="nav_docs_short">Docs</string>
+    <string name="nav_my_list">My List</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_profile">Profile</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_brand_logo">Zindapakwatch</string>
+    <string name="cd_hero_artwork">Featured cinema artwork</string>
+    <string name="cd_open_search">Search</string>
+    <string name="cd_open_profile">Profile</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="cd_navigate_back">Back</string>
+    <string name="cd_carousel_prev">Scroll left</string>
+    <string name="cd_carousel_next">Scroll right</string>
+    <string name="cd_close_player">Close player preview</string>
+    <string name="cd_pause_preview">Pause preview</string>
+    <string name="cd_play_preview">Play preview</string>
+    <string name="cd_toggle_fullscreen">Toggle fullscreen</string>
+
+    <!-- Common Actions & Messages -->
+    <string name="action_play">Play</string>
+    <string name="action_more_info">More Info</string>
+    <string name="action_my_list">My List</string>
+    <string name="action_rate">Rate</string>
+    <string name="action_share">Share</string>
+    <string name="action_save_list">Add to My List</string>
+    <string name="action_explore_titles">Explore Titles</string>
+    <string name="msg_playback_unavailable">Authorised HLS streaming is paused by Admin.</string>
+    <string name="msg_watchlist_unavailable">Sign in to sync titles with My List.</string>
+    <string name="msg_feature_pending">Additional cloud options available in Admin Console.</string>
+
+    <!-- Adaptive HLS Video Player -->
+    <string name="player_preview_badge">AUTHORISED HLS · ON</string>
+    <string name="player_preview_notice">Authorised Adaptive HLS · Media3 Live</string>
+    <string name="player_subtitles">Subtitles</string>
+    <string name="player_subtitle_off">Off</string>
+    <string name="player_subtitle_en">English</string>
+    <string name="player_subtitle_ur">Urdu</string>
+    <string name="player_brightness">Brightness</string>
+    <string name="player_volume">Volume</string>
+    <string name="player_fullscreen">Fullscreen</string>
+    <string name="player_exit_fullscreen">Exit Fullscreen</string>
+    <string name="player_audio_and_subtitles">Audio &amp; Subtitles</string>
+    <string name="player_quality">Quality</string>
+    <string name="player_quality_auto">Auto</string>
+    <string name="player_audio">Audio</string>
+    <string name="player_speed_format">Speed (%1$sx)</string>
+    <string name="player_lock">Lock</string>
+    <string name="player_unlock">Unlock</string>
+    <string name="player_locked_hint">Screen locked · Tap to unlock</string>
+    <string name="player_episodes">Episodes</string>
+    <string name="player_prev_ep">Prev Ep.</string>
+    <string name="player_next_ep">Next Ep.</string>
+    <string name="player_skip_intro">Skip Intro</string>
+    <string name="player_skip_credits">Skip Credits</string>
+    <string name="player_pip">PiP</string>
+    <string name="player_settings">Settings</string>
+    <string name="player_equalizer">Equalizer</string>
+    <string name="player_subtitle_style">Subtitle Appearance</string>
+    <string name="player_retry">Retry Playback</string>
+    <string name="player_stream_unlinked_title">Reconnecting HLS Stream</string>
+    <string name="player_stream_unlinked_body">Authorised HLS streaming is ON. Tap Retry Playback to connect to an available adaptive HLS stream.</string>
+    <string name="player_auth_error_title">Playback Authorisation Failed</string>
+
+    <!-- Home Hero -->
+    <string name="home_hero_title">Horizon of Emerald Mist</string>
+    <string name="home_hero_body">Two estranged siblings cross northern mountain valleys in search of a lost family archive before winter closes the passes.</string>
+
+    <!-- Explore Screen -->
+    <string name="explore_title">Explore</string>
+    <string name="explore_categories_heading">Categories</string>
+    <string name="explore_discover_heading">Discover</string>
+
+    <!-- Details Screen -->
+    <string name="details_more_like_this">More Like This</string>
+    <string name="details_cast_placeholder">Authorised Adaptive HLS · Offline Download Ready</string>
+
+    <!-- Category Screens -->
+    <string name="movies_title">Movies</string>
+    <string name="series_title">TV Series</string>
+    <string name="shorts_title">Shorts</string>
+    <string name="docs_title">Documentaries</string>
+
+    <!-- My List Screen -->
+    <string name="mylist_title">My List</string>
+    <string name="mylist_empty_title">Your list is empty</string>
+    <string name="mylist_empty_body">Movies, series, and documentaries you save or download for offline viewing appear here.</string>
+    <string name="mylist_saved_heading">Saved Watchlist</string>
+    <string name="action_added_list">In My List</string>
+
+    <!-- Search Screen -->
+    <string name="search_title">Search</string>
+    <string name="search_input_placeholder">Search movies, series, documentaries…</string>
+    <string name="search_top_heading">Popular Searches</string>
+
+    <!-- Profile & Settings Screen -->
+    <string name="profile_title">Profile</string>
+    <string name="profile_whos_watching">Who\'s Watching?</string>
+    <string name="profile_guest_name">Guest Viewer</string>
+    <string name="profile_guest_subtitle">Preview Mode · Sign-in not connected</string>
+    <string name="profile_sign_in_cta">Sign In / Register</string>
+    <string name="profile_settings_heading">Playback &amp; Account</string>
+    <string name="settings_audio_motion_heading">Audio, Motion &amp; Feedback</string>
+    <string name="setting_sound_title">Interface Sound Effects</string>
+    <string name="setting_sound_desc">Subtle synthesized chimes and taps</string>
+    <string name="setting_volume_title">Sound Volume</string>
+    <string name="setting_sfx_preview_title">Sound &amp; VFX Audition</string>
+    <string name="setting_sfx_preview_desc">Tap to preview synthesized cinema SFX &amp; radial VFX</string>
+    <string name="setting_animations_title">UI Animations</string>
+    <string name="setting_animations_desc">Smooth transitions, card depth, and glass motion</string>
+    <string name="setting_reduced_motion_title">Reduced Motion</string>
+    <string name="setting_reduced_motion_desc">Minimize movement while keeping clarity</string>
+    <string name="setting_haptics_title">Haptic Feedback</string>
+    <string name="setting_haptics_desc">Gentle tactile response on taps and navigation</string>
+    <string name="setting_playback_title">Playback Preferences</string>
+    <string name="setting_playback_desc">Adaptive preview &amp; subtitles</string>
+    <string name="setting_language_title">Display Language</string>
+    <string name="setting_language_desc">English</string>
+    <string name="setting_account_title">Account &amp; Sync</string>
+    <string name="setting_account_desc">Sign in or create an account</string>
+
+    <!-- Official Branding, Ownership & Legal -->
+    <string name="brand_creator_credit">Created by Mian Ozaif Muhammad GUJJAR</string>
+    <string name="brand_powered_by">Powered by Mian Ozaif GUJJAR</string>
+    <string name="brand_copyright">Copyright © 2026–2027</string>
+    <string name="brand_copyright_full">© 2026–2027. All Rights Reserved.</string>
+    <string name="about_zpw_heading">About ZINDAPAKWATCH</string>
+    <string name="about_legal_heading">About &amp; Legal</string>
+    <string name="about_legal_subtitle">Official platform ownership &amp; copyright notice</string>
+    <string name="about_official_app_label">Official Application</string>
+    <string name="about_creator_label">Creator</string>
+    <string name="about_powered_label">Powered By</string>
+    <string name="about_copyright_label">Copyright</string>
+    <string name="action_close">Close</string>
+
+    <!-- Login & Registration -->
+    <string name="auth_sign_in">Viewer Sign In</string>
+    <string name="auth_admin_login">Admin Login (1 Locked)</string>
+    <string name="auth_continue_google">Continue with Google</string>
+    <string name="auth_continue_apple">Continue with Apple</string>
+    <string name="auth_admin_google_cta">Admin Sign In with Google</string>
+    <string name="auth_admin_claim_seat">Verify Admin Access</string>
+    <string name="auth_admin_policy_note">Locked Policy: Strictly 1 Admin account allowed (verified owner email only). Only the locked Admin can upload Movies or manage the platform.</string>
+    <string name="auth_welcome_title">Sign in to ZINDAPAKWATCH</string>
+    <string name="auth_admin_title">ZINDAPAKWATCH Admin Access</string>
+    <string name="auth_subtitle">Stream authorised HLS cinema, download movies for offline viewing, post Shorts, and comment with the community.</string>
+    <string name="auth_admin_subtitle">Single-Admin lock enforced by Firebase Security Rules. Sign in with the verified owner Google account to access Admin controls.</string>
+    <string name="auth_name_label">Full Name</string>
+    <string name="auth_email_label">Email Address</string>
+    <string name="auth_password_label">Password</string>
+    <string name="auth_backend_notice">Account authentication connects in the backend stage.</string>
+    <string name="auth_validation_notice">Please authenticate with Google or Apple.</string>
+
+    <!-- Admin Console & Role Controls -->
+    <string name="admin_console_title">Admin Command Center</string>
+    <string name="admin_open_console">Open Admin Console</string>
+    <string name="admin_badge">ADMIN · FULL CONTROL</string>
+    <string name="viewer_badge">VIEWER · LIMITED ACCESS</string>
+    <string name="admin_upload_movie_heading">Upload Movie to Unlimited Storage</string>
+    <string name="admin_pick_video_cta">Pick Video File (Zero-Permission)</string>
+    <string name="admin_publish_movie_cta">Publish Authorised HLS Movie</string>
+    <string name="admin_seats_heading">Admin Access Lock (1 Max)</string>
+    <string name="admin_storage_heading">Authorised HLS Stream Control</string>
+    <string name="admin_audit_heading">Security Audit Trail</string>
+    <string name="admin_hls_save_cta">Save &amp; Turn Authorised HLS ON</string>
+    <string name="admin_ping_server_cta">Check Server Online</string>
+
+    <!-- Offline Downloads & Community Shorts -->
+    <string name="action_download_offline">Download Offline</string>
+    <string name="action_downloading">Downloading…</string>
+    <string name="action_downloaded_offline">Downloaded · Play Offline</string>
+    <string name="action_remove_download">Remove Offline Copy</string>
+    <string name="mylist_offline_heading">Offline Movie Downloads</string>
+    <string name="shorts_post_cta">Post a Short</string>
+    <string name="shorts_comments_cta">Comments</string>
+    <string name="shorts_comment_hint">Add a comment for the community…</string>
+    <string name="shorts_post_submit">Publish Short</string>
+    <string name="shortcut_events_label">Live &amp; Events</string>
+</resources>

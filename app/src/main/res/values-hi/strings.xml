@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Zindapakwatch</string>
+    <string name="nav_home">होम</string>
+    <string name="nav_explore">एक्सप्लोर</string>
+    <string name="nav_movies">फ़िल्में</string>
+    <string name="nav_shorts">शॉर्ट्स</string>
+    <string name="nav_docs_short">डॉक्यू</string>
+    <string name="nav_my_list">मेरी सूची</string>
+    <string name="nav_search">खोजें</string>
+    <string name="nav_profile">प्रोफ़ाइल</string>
+    <string name="action_play">चलाएं</string>
+    <string name="action_more_info">अधिक जानकारी</string>
+    <string name="action_my_list">मेरी सूची</string>
+    <string name="action_share">शेयर</string>
+    <string name="action_close">बंद करें</string>
+    <string name="player_quality">क्वालिटी</string>
+    <string name="player_equalizer">इक्वलाइज़र</string>
+    <string name="player_audio_and_subtitles">ऑडियो और सबटाइटल</string>
+    <string name="setting_language_title">भाषा</string>
+    <string name="search_input_placeholder">फ़िल्में, शॉर्ट्स, डॉक्यूमेंट्री खोजें…</string>
+    <string name="profile_title">प्रोफ़ाइल</string>
+</resources>

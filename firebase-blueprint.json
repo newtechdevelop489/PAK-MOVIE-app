@@ -1,0 +1,168 @@
+{
+  "projectId": "gen-lang-client-0787676577",
+  "databaseId": "ai-studio-android-zindapak-512e48cf-890e-4b61-a117-8118d053d95b",
+  "entities": {
+    "AdminPolicy": {
+      "description": "Singleton access policy enforcing a strict maximum of 2 Admin UIDs, live Authorised HLS Stream controls, and Cloudflare Stream + R2 unlimited storage configuration.",
+      "properties": {
+        "maxAdmins": { "type": "integer", "const": 2 },
+        "adminUids": { "type": "array", "items": { "type": "string" }, "minItems": 1, "maxItems": 2 },
+        "storageProvider": { "type": "string", "maxLength": 80 },
+        "hlsRequireSignedTokens": { "type": "boolean" },
+        "hlsStreamEnabled": { "type": "boolean" },
+        "hlsDefaultStreamUrl": { "type": "string", "maxLength": 600 },
+        "serverStatus": { "type": "string", "enum": ["online", "maintenance"] },
+        "createdAt": { "type": "timestamp" },
+        "updatedAt": { "type": "timestamp" }
+      },
+      "required": ["maxAdmins", "adminUids", "storageProvider", "hlsRequireSignedTokens", "createdAt", "updatedAt"]
+    },
+    "AdminSeat": {
+      "description": "Private admin identity metadata for one of the 2 allowed admin seats.",
+      "properties": {
+        "uid": { "type": "string" },
+        "seatNumber": { "type": "integer" },
+        "displayName": { "type": "string", "maxLength": 80 },
+        "email": { "type": "string", "maxLength": 160 },
+        "claimedAt": { "type": "timestamp" },
+        "updatedAt": { "type": "timestamp" }
+      },
+      "required": ["uid", "seatNumber", "displayName", "email", "claimedAt", "updatedAt"]
+    },
+    "UserAccount": {
+      "description": "Authenticated ZINDAPAKWATCH user record scoped strictly to owner and admins.",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string", "maxLength": 80 },
+        "email": { "type": "string", "maxLength": 160 },
+        "authProvider": { "type": "string", "enum": ["google", "apple"] },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "createdAt": { "type": "timestamp" },
+        "updatedAt": { "type": "timestamp" }
+      },
+      "required": ["userId", "displayName", "email", "authProvider", "role", "createdAt", "updatedAt"]
+    },
+    "MovieTitle": {
+      "description": "Admin-managed feature film, series, or documentary with authorised HLS manifest URL.",
+      "properties": {
+        "title": { "type": "string", "maxLength": 140 },
+        "description": { "type": "string", "maxLength": 1500 },
+        "pillar": { "type": "string", "enum": ["Movies", "TV Series", "Documentaries", "Shorts"] },
+        "genre": { "type": "string", "maxLength": 60 },
+        "releaseYear": { "type": "string", "maxLength": 12 },
+        "ageRating": { "type": "string", "maxLength": 16 },
+        "durationLabel": { "type": "string", "maxLength": 40 },
+        "formatLabel": { "type": "string", "maxLength": 30 },
+        "hlsManifestUrl": { "type": "string", "maxLength": 600 },
+        "videoAssetId": { "type": "string", "maxLength": 120 },
+        "cloudflareUid": { "type": "string", "maxLength": 120 },
+        "fileSizeLabel": { "type": "string", "maxLength": 40 },
+        "featured": { "type": "boolean" },
+        "downloadable": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "timestamp" },
+        "updatedAt": { "type": "timestamp" }
+      },
+      "required": ["title", "description", "pillar", "genre", "releaseYear", "ageRating", "durationLabel", "formatLabel", "hlsManifestUrl", "videoAssetId", "cloudflareUid", "fileSizeLabel", "featured", "downloadable", "createdBy", "createdAt", "updatedAt"]
+    },
+    "CommunityShort": {
+      "description": "Community-uploaded short video open to all authenticated users.",
+      "properties": {
+        "authorUid": { "type": "string" },
+        "authorName": { "type": "string", "maxLength": 80 },
+        "title": { "type": "string", "maxLength": 120 },
+        "caption": { "type": "string", "maxLength": 600 },
+        "genre": { "type": "string", "maxLength": 40 },
+        "durationLabel": { "type": "string", "maxLength": 20 },
+        "mediaUri": { "type": "string", "maxLength": 600 },
+        "cloudflareUid": { "type": "string", "maxLength": 120 },
+        "likesCount": { "type": "integer" },
+        "commentsCount": { "type": "integer" },
+        "createdAt": { "type": "timestamp" },
+        "updatedAt": { "type": "timestamp" }
+      },
+      "required": ["authorUid", "authorName", "title", "caption", "genre", "durationLabel", "mediaUri", "cloudflareUid", "likesCount", "commentsCount", "createdAt", "updatedAt"]
+    },
+    "ShortComment": {
+      "description": "Comment on a community Short posted by any signed-in user.",
+      "properties": {
+        "shortId": { "type": "string" },
+        "authorUid": { "type": "string" },
+        "authorName": { "type": "string", "maxLength": 80 },
+        "text": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "timestamp" },
+        "updatedAt": { "type": "timestamp" }
+      },
+      "required": ["shortId", "authorUid", "authorName", "text", "createdAt", "updatedAt"]
+    },
+    "OfflineDownload": {
+      "description": "Per-user offline movie download metadata synced across sessions.",
+      "properties": {
+        "movieId": { "type": "string" },
+        "userId": { "type": "string" },
+        "title": { "type": "string", "maxLength": 140 },
+        "localFilePath": { "type": "string", "maxLength": 400 },
+        "hlsManifestUrl": { "type": "string", "maxLength": 600 },
+        "sizeBytes": { "type": "integer" },
+        "qualityLabel": { "type": "string", "maxLength": 40 },
+        "downloadedAt": { "type": "timestamp" },
+        "updatedAt": { "type": "timestamp" }
+      },
+      "required": ["movieId", "userId", "title", "localFilePath", "hlsManifestUrl", "sizeBytes", "qualityLabel", "downloadedAt", "updatedAt"]
+    },
+    "WatchlistItem": {
+      "description": "Per-user My List saved title synced online via Firestore.",
+      "properties": {
+        "contentId": { "type": "string" },
+        "userId": { "type": "string" },
+        "title": { "type": "string", "maxLength": 140 },
+        "pillar": { "type": "string", "maxLength": 40 },
+        "genre": { "type": "string", "maxLength": 60 },
+        "formatLabel": { "type": "string", "maxLength": 40 },
+        "hlsManifestUrl": { "type": "string", "maxLength": 600 },
+        "addedAt": { "type": "timestamp" },
+        "updatedAt": { "type": "timestamp" }
+      },
+      "required": ["contentId", "userId", "title", "pillar", "genre", "formatLabel", "hlsManifestUrl", "addedAt", "updatedAt"]
+    },
+    "WatchProgress": {
+      "description": "Per-user playback resume timestamp and completion state synced online via Firestore.",
+      "properties": {
+        "contentId": { "type": "string" },
+        "userId": { "type": "string" },
+        "videoAssetId": { "type": "string", "maxLength": 120 },
+        "positionSeconds": { "type": "number" },
+        "durationSeconds": { "type": "number" },
+        "progressRatio": { "type": "number" },
+        "isCompleted": { "type": "boolean" },
+        "selectedAudioLang": { "type": "string", "maxLength": 16 },
+        "selectedSubtitleLang": { "type": "string", "maxLength": 16 },
+        "updatedAt": { "type": "timestamp" }
+      },
+      "required": ["contentId", "userId", "videoAssetId", "positionSeconds", "durationSeconds", "progressRatio", "isCompleted", "updatedAt"]
+    },
+    "AdminAuditLog": {
+      "description": "Admin-only control plane audit log entry.",
+      "properties": {
+        "actorUid": { "type": "string" },
+        "action": { "type": "string", "maxLength": 80 },
+        "targetId": { "type": "string", "maxLength": 140 },
+        "summary": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "timestamp" }
+      },
+      "required": ["actorUid", "action", "targetId", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/appConfig/adminPolicy": { "schema": { "$ref": "#/entities/AdminPolicy" } },
+    "/adminSeats/{seatUid}": { "schema": { "$ref": "#/entities/AdminSeat" } },
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserAccount" } },
+    "/users/{userId}/downloads/{movieId}": { "schema": { "$ref": "#/entities/OfflineDownload" } },
+    "/users/{userId}/watchlist/{contentId}": { "schema": { "$ref": "#/entities/WatchlistItem" } },
+    "/users/{userId}/watchProgress/{contentId}": { "schema": { "$ref": "#/entities/WatchProgress" } },
+    "/movies/{movieId}": { "schema": { "$ref": "#/entities/MovieTitle" } },
+    "/shorts/{shortId}": { "schema": { "$ref": "#/entities/CommunityShort" } },
+    "/shorts/{shortId}/comments/{commentId}": { "schema": { "$ref": "#/entities/ShortComment" } },
+    "/adminAuditLogs/{logId}": { "schema": { "$ref": "#/entities/AdminAuditLog" } }
+  }
+}

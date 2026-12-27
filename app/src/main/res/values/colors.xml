@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="zpw_obsidian_black">#FF080808</color>
+    <color name="zpw_charcoal_surface">#FF141414</color>
+    <color name="zpw_emerald_green">#FF0B9B68</color>
+    <color name="zpw_accent_gold">#FFD6B46A</color>
+    <color name="zpw_white">#FFFFFFFF</color>
+    <color name="zpw_secondary_gray">#FFAAAAAA</color>
+</resources>

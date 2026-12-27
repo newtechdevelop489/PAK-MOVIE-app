@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="shortcut_shorts"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/nav_shorts"
+        android:shortcutLongLabel="@string/nav_shorts">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="zindapakwatch://shorts"
+            android:targetPackage="com.aistudio.zindapakwatch.kzmwqr"
+            android:targetClass="com.example.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="shortcut_downloads"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/nav_my_list"
+        android:shortcutLongLabel="@string/nav_my_list">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="zindapakwatch://downloads"
+            android:targetPackage="com.aistudio.zindapakwatch.kzmwqr"
+            android:targetClass="com.example.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="shortcut_events"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_events_label"
+        android:shortcutLongLabel="@string/shortcut_events_label">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="zindapakwatch://events"
+            android:targetPackage="com.aistudio.zindapakwatch.kzmwqr"
+            android:targetClass="com.example.MainActivity" />
+    </shortcut>
+</shortcuts>

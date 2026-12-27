@@ -1,0 +1,10 @@
+{
+  "name": "zindapakwatch-web-hls-player",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ZINDAPAKWATCH Adaptive HLS Web Player powered by hls.js and native Safari HLS fallback",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.1",
+    "hls.js": "^1.5.18"
+  }
+}

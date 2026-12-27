@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Zindapakwatch</string>
+    <string name="nav_home">Start</string>
+    <string name="nav_explore">Entdecken</string>
+    <string name="nav_movies">Filme</string>
+    <string name="nav_shorts">Shorts</string>
+    <string name="nav_docs_short">Dokus</string>
+    <string name="nav_my_list">Meine Liste</string>
+    <string name="nav_search">Suche</string>
+    <string name="nav_profile">Profil</string>
+    <string name="action_play">Abspielen</string>
+    <string name="action_close">Schließen</string>
+    <string name="player_quality">Qualität</string>
+    <string name="setting_language_title">Sprache</string>
+    <string name="profile_title">Profil</string>
+</resources>

@@ -1,0 +1,1054 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && !id.matches('.*[/\\\\].*');
+    }
+
+    function adminPolicyPath() {
+      return /databases/$(database)/documents/appConfig/adminPolicy;
+    }
+
+    function isAllowedOwnerEmail() {
+      return isSignedIn() &&
+        request.auth.token.email == 'ddgo4763@gmail.com' &&
+        request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isAllowedOwnerEmail() &&
+        exists(adminPolicyPath()) &&
+        request.auth.uid in get(adminPolicyPath()).data.adminUids;
+    }
+
+    function isAdminAfter() {
+      return isAllowedOwnerEmail() &&
+        existsAfter(adminPolicyPath()) &&
+        request.auth.uid in getAfter(adminPolicyPath()).data.adminUids;
+    }
+
+    function isValidHttpOrEmptyUrl(url) {
+      return url is string && url.size() <= 600 &&
+        (url == '' || url.matches('^https://.*'));
+    }
+
+    function isValidAdminPolicyHlsFields() {
+      return (!('hlsStreamEnabled' in incoming()) || incoming().hlsStreamEnabled is bool) &&
+        (!('hlsDefaultStreamUrl' in incoming()) || isValidHttpOrEmptyUrl(incoming().hlsDefaultStreamUrl)) &&
+        (!('serverStatus' in incoming()) || incoming().serverStatus in ['online', 'maintenance']);
+    }
+
+    function isValidAdminPolicyCreate() {
+      return isAllowedOwnerEmail() &&
+        incoming().keys().hasOnly([
+          'maxAdmins', 'adminUids', 'storageProvider',
+          'hlsRequireSignedTokens', 'hlsStreamEnabled', 'hlsDefaultStreamUrl',
+          'serverStatus', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().maxAdmins == 1 &&
+        incoming().adminUids is list &&
+        incoming().adminUids.size() == 1 &&
+        incoming().adminUids[0] == request.auth.uid &&
+        incoming().storageProvider is string &&
+        incoming().storageProvider.size() >= 1 &&
+        incoming().storageProvider.size() <= 80 &&
+        incoming().hlsRequireSignedTokens is bool &&
+        isValidAdminPolicyHlsFields() &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+    }
+
+    function isAdminUpdatePolicy() {
+      return isAdmin() &&
+        incoming().keys().hasOnly([
+          'maxAdmins', 'adminUids', 'storageProvider',
+          'hlsRequireSignedTokens', 'hlsStreamEnabled', 'hlsDefaultStreamUrl',
+          'serverStatus', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().maxAdmins == 1 &&
+        incoming().adminUids is list &&
+        incoming().adminUids.size() == 1 &&
+        incoming().adminUids[0] == request.auth.uid &&
+        incoming().storageProvider is string &&
+        incoming().storageProvider.size() >= 1 &&
+        incoming().storageProvider.size() <= 80 &&
+        incoming().hlsRequireSignedTokens is bool &&
+        isValidAdminPolicyHlsFields() &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+    }
+
+    function isValidAdminSeat(seatUid, isCreate) {
+      return isAllowedOwnerEmail() &&
+        incoming().keys().hasOnly([
+          'uid', 'seatNumber', 'displayName', 'email', 'adminRole', 'claimedAt', 'updatedAt'
+        ]) &&
+        incoming().uid == seatUid &&
+        incoming().seatNumber == 1 &&
+        incoming().displayName is string &&
+        incoming().displayName.size() >= 1 &&
+        incoming().displayName.size() <= 80 &&
+        incoming().email == 'ddgo4763@gmail.com' &&
+        (!('adminRole' in incoming()) || incoming().adminRole in ['super_admin', 'administrator', 'movie_manager', 'moderator', 'community_manager', 'analytics_viewer', 'technical_support']) &&
+        (isCreate ? incoming().claimedAt == request.time : incoming().claimedAt == existing().claimedAt) &&
+        incoming().updatedAt == request.time;
+    }
+
+    function isValidUserPayload(userId, isCreate) {
+      return incoming().keys().hasOnly([
+          'userId', 'username', 'displayName', 'email', 'bio',
+          'isPrivate', 'messagingPrivacy', 'followersCount', 'followingCount',
+          'authProvider', 'role', 'accountStatus', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().userId == userId &&
+        (!('username' in incoming()) || (incoming().username is string && incoming().username.size() <= 40)) &&
+        incoming().displayName is string &&
+        incoming().displayName.size() >= 1 &&
+        incoming().displayName.size() <= 80 &&
+        incoming().email is string &&
+        incoming().email.size() <= 160 &&
+        (!('bio' in incoming()) || (incoming().bio is string && incoming().bio.size() <= 300)) &&
+        (!('isPrivate' in incoming()) || incoming().isPrivate is bool) &&
+        (!('messagingPrivacy' in incoming()) || incoming().messagingPrivacy in ['friends_only', 'friends_and_following', 'approved_only']) &&
+        (!('followersCount' in incoming()) || (incoming().followersCount is int && incoming().followersCount >= 0)) &&
+        (!('followingCount' in incoming()) || (incoming().followingCount is int && incoming().followingCount >= 0)) &&
+        (incoming().authProvider == 'google' || incoming().authProvider == 'apple') &&
+        (incoming().role == 'user' || (incoming().role == 'admin' && isAdminAfter())) &&
+        (!('accountStatus' in incoming()) || incoming().accountStatus in ['active', 'restricted']) &&
+        (isCreate
+          ? incoming().createdAt == request.time
+          : incoming().createdAt == existing().createdAt) &&
+        incoming().updatedAt == request.time;
+    }
+
+    function isValidMovie(isCreate) {
+      return incoming().keys().hasOnly([
+          'title', 'description', 'pillar', 'genre', 'releaseYear', 'ageRating',
+          'durationLabel', 'formatLabel', 'hlsManifestUrl', 'videoAssetId',
+          'cloudflareUid', 'fileSizeLabel', 'featured', 'downloadable',
+          'isPublished', 'language', 'country', 'director', 'cast',
+          'trailerUrl', 'posterUrl', 'backdropUrl', 'subtitlesLabel', 'audioLanguagesLabel',
+          'originalTitle', 'archiveStatus', 'aiMetadataGenerated',
+          'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 140 &&
+        incoming().description is string && incoming().description.size() >= 1 && incoming().description.size() <= 1500 &&
+        incoming().pillar in ['Movies', 'TV Series', 'Documentaries', 'Shorts'] &&
+        incoming().genre is string && incoming().genre.size() >= 1 && incoming().genre.size() <= 60 &&
+        incoming().releaseYear is string && incoming().releaseYear.size() >= 1 && incoming().releaseYear.size() <= 12 &&
+        incoming().ageRating is string && incoming().ageRating.size() >= 1 && incoming().ageRating.size() <= 16 &&
+        incoming().durationLabel is string && incoming().durationLabel.size() >= 1 && incoming().durationLabel.size() <= 40 &&
+        incoming().formatLabel is string && incoming().formatLabel.size() >= 1 && incoming().formatLabel.size() <= 30 &&
+        isValidHttpOrEmptyUrl(incoming().hlsManifestUrl) &&
+        incoming().videoAssetId is string && incoming().videoAssetId.size() <= 120 &&
+        incoming().cloudflareUid is string && incoming().cloudflareUid.size() <= 120 &&
+        incoming().fileSizeLabel is string && incoming().fileSizeLabel.size() <= 40 &&
+        incoming().featured is bool &&
+        incoming().downloadable is bool &&
+        (!('isPublished' in incoming()) || incoming().isPublished is bool) &&
+        (!('language' in incoming()) || (incoming().language is string && incoming().language.size() <= 60)) &&
+        (!('country' in incoming()) || (incoming().country is string && incoming().country.size() <= 60)) &&
+        (!('director' in incoming()) || (incoming().director is string && incoming().director.size() <= 120)) &&
+        (!('cast' in incoming()) || (incoming().cast is string && incoming().cast.size() <= 300)) &&
+        (!('trailerUrl' in incoming()) || isValidHttpOrEmptyUrl(incoming().trailerUrl)) &&
+        (!('posterUrl' in incoming()) || isValidHttpOrEmptyUrl(incoming().posterUrl)) &&
+        (!('backdropUrl' in incoming()) || isValidHttpOrEmptyUrl(incoming().backdropUrl)) &&
+        (!('subtitlesLabel' in incoming()) || (incoming().subtitlesLabel is string && incoming().subtitlesLabel.size() <= 120)) &&
+        (!('audioLanguagesLabel' in incoming()) || (incoming().audioLanguagesLabel is string && incoming().audioLanguagesLabel.size() <= 120)) &&
+        (!('originalTitle' in incoming()) || (incoming().originalTitle is string && incoming().originalTitle.size() <= 140)) &&
+        (!('archiveStatus' in incoming()) || incoming().archiveStatus in ['active', 'archived']) &&
+        (!('aiMetadataGenerated' in incoming()) || incoming().aiMetadataGenerated is bool) &&
+        (isCreate
+          ? (incoming().createdBy == request.auth.uid && incoming().createdAt == request.time)
+          : (incoming().createdBy == existing().createdBy && incoming().createdAt == existing().createdAt)) &&
+        incoming().updatedAt == request.time;
+    }
+
+    function isValidShortFields() {
+      return incoming().keys().hasOnly([
+          'authorUid', 'authorName', 'title', 'caption', 'genre', 'durationLabel',
+          'mediaUri', 'cloudflareUid', 'likesCount', 'commentsCount', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().authorName is string && incoming().authorName.size() >= 1 && incoming().authorName.size() <= 80 &&
+        incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 120 &&
+        incoming().caption is string && incoming().caption.size() <= 600 &&
+        incoming().genre is string && incoming().genre.size() >= 1 && incoming().genre.size() <= 40 &&
+        incoming().durationLabel is string && incoming().durationLabel.size() >= 1 && incoming().durationLabel.size() <= 20 &&
+        incoming().mediaUri is string && incoming().mediaUri.size() <= 600 &&
+        incoming().cloudflareUid is string && incoming().cloudflareUid.size() <= 120 &&
+        incoming().likesCount is int && incoming().likesCount >= 0 &&
+        incoming().commentsCount is int && incoming().commentsCount >= 0;
+    }
+
+    function isValidShortCreate() {
+      return isValidShortFields() &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().likesCount == 0 &&
+        incoming().commentsCount == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+    }
+
+    function isValidShortOwnerEdit() {
+      return isOwner(existing().authorUid) &&
+        isValidShortFields() &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+    }
+
+    function isValidShortEngagementUpdate() {
+      return incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'commentsCount', 'updatedAt']) &&
+        incoming().likesCount is int && incoming().likesCount >= 0 &&
+        incoming().commentsCount is int && incoming().commentsCount >= 0 &&
+        incoming().updatedAt == request.time;
+    }
+
+    function isValidComment(shortId, isCreate) {
+      return incoming().keys().hasOnly([
+          'shortId', 'authorUid', 'authorName', 'text', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().shortId == shortId &&
+        incoming().authorName is string && incoming().authorName.size() >= 1 && incoming().authorName.size() <= 80 &&
+        incoming().text is string && incoming().text.size() >= 1 && incoming().text.size() <= 500 &&
+        (isCreate
+          ? (incoming().authorUid == request.auth.uid && incoming().createdAt == request.time)
+          : (incoming().authorUid == existing().authorUid && incoming().createdAt == existing().createdAt)) &&
+        incoming().updatedAt == request.time;
+    }
+
+    function isValidDownload(userId, movieId, isCreate) {
+      return incoming().keys().hasOnly([
+          'movieId', 'userId', 'title', 'localFilePath', 'hlsManifestUrl',
+          'sizeBytes', 'qualityLabel', 'downloadedAt', 'updatedAt'
+        ]) &&
+        incoming().movieId == movieId &&
+        incoming().userId == userId &&
+        incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 140 &&
+        incoming().localFilePath is string && incoming().localFilePath.size() >= 1 && incoming().localFilePath.size() <= 400 &&
+        isValidHttpOrEmptyUrl(incoming().hlsManifestUrl) &&
+        incoming().sizeBytes is int && incoming().sizeBytes >= 0 &&
+        incoming().qualityLabel is string && incoming().qualityLabel.size() >= 1 && incoming().qualityLabel.size() <= 40 &&
+        (isCreate ? incoming().downloadedAt == request.time : incoming().downloadedAt == existing().downloadedAt) &&
+        incoming().updatedAt == request.time;
+    }
+
+    function isValidWatchlistItem(userId, contentId, isCreate) {
+      return incoming().keys().hasOnly([
+          'contentId', 'userId', 'title', 'pillar', 'genre',
+          'formatLabel', 'hlsManifestUrl', 'addedAt', 'updatedAt'
+        ]) &&
+        incoming().contentId == contentId &&
+        incoming().userId == userId &&
+        incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 140 &&
+        incoming().pillar is string && incoming().pillar.size() >= 1 && incoming().pillar.size() <= 40 &&
+        incoming().genre is string && incoming().genre.size() >= 1 && incoming().genre.size() <= 60 &&
+        incoming().formatLabel is string && incoming().formatLabel.size() >= 1 && incoming().formatLabel.size() <= 40 &&
+        isValidHttpOrEmptyUrl(incoming().hlsManifestUrl) &&
+        (isCreate ? incoming().addedAt == request.time : incoming().addedAt == existing().addedAt) &&
+        incoming().updatedAt == request.time;
+    }
+
+    function isValidWatchProgress(userId, contentId) {
+      return incoming().keys().hasOnly([
+          'contentId', 'userId', 'videoAssetId', 'positionSeconds', 'durationSeconds',
+          'progressRatio', 'isCompleted', 'selectedAudioLang', 'selectedSubtitleLang', 'updatedAt'
+        ]) &&
+        incoming().contentId == contentId &&
+        incoming().userId == userId &&
+        incoming().videoAssetId is string && incoming().videoAssetId.size() <= 120 &&
+        incoming().positionSeconds is number && incoming().positionSeconds >= 0 &&
+        incoming().durationSeconds is number && incoming().durationSeconds >= 0 &&
+        incoming().progressRatio is number && incoming().progressRatio >= 0 && incoming().progressRatio <= 1 &&
+        incoming().isCompleted is bool &&
+        (!('selectedAudioLang' in incoming()) || (incoming().selectedAudioLang is string && incoming().selectedAudioLang.size() <= 16)) &&
+        (!('selectedSubtitleLang' in incoming()) || (incoming().selectedSubtitleLang is string && incoming().selectedSubtitleLang.size() <= 16)) &&
+        incoming().updatedAt == request.time;
+    }
+
+    function isValidAuditLog() {
+      return incoming().keys().hasOnly(['actorUid', 'action', 'targetId', 'summary', 'createdAt']) &&
+        incoming().actorUid == request.auth.uid &&
+        incoming().action is string && incoming().action.size() >= 1 && incoming().action.size() <= 80 &&
+        incoming().targetId is string && incoming().targetId.size() <= 140 &&
+        incoming().summary is string && incoming().summary.size() >= 1 && incoming().summary.size() <= 400 &&
+        incoming().createdAt == request.time;
+    }
+
+    match /appConfig/adminPolicy {
+      allow get: if isSignedIn();
+      allow list: if false;
+      allow create: if isValidAdminPolicyCreate();
+      allow update: if isAdminUpdatePolicy();
+      allow delete: if false;
+    }
+
+    match /adminSeats/{seatUid} {
+      allow get: if isOwner(seatUid) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(seatUid) && isValidId(seatUid) && isAdminAfter() && isValidAdminSeat(seatUid, true);
+      allow update: if isOwner(seatUid) && isAdminAfter() && isValidAdminSeat(seatUid, false);
+      allow delete: if isAdmin();
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && isValidId(userId) && isValidUserPayload(userId, true);
+      allow update: if (isOwner(userId) || isAdmin()) && isValidUserPayload(userId, false);
+      allow delete: if isAdmin();
+
+      match /downloads/{movieId} {
+        allow get, list: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId) && isValidId(movieId) && isValidDownload(userId, movieId, true);
+        allow update: if (isOwner(userId) || isAdmin()) && isValidDownload(userId, movieId, false);
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+
+      match /watchlist/{contentId} {
+        allow get, list: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId) && isValidId(contentId) && isValidWatchlistItem(userId, contentId, true);
+        allow update: if (isOwner(userId) || isAdmin()) && isValidWatchlistItem(userId, contentId, false);
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+
+      match /watchProgress/{contentId} {
+        allow get, list: if isOwner(userId) || isAdmin();
+        allow create, update: if isOwner(userId) && isValidId(contentId) && isValidWatchProgress(userId, contentId);
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+
+      match /devices/{deviceId} {
+        allow get, list: if isOwner(userId) || isAdmin();
+        allow create, update: if isOwner(userId) &&
+          isValidId(deviceId) &&
+          incoming().keys().hasOnly([
+            'deviceId', 'userId', 'fcmToken', 'platform', 'notificationsEnabled', 'updatedAt'
+          ]) &&
+          incoming().deviceId == deviceId &&
+          incoming().userId == userId &&
+          incoming().fcmToken is string && incoming().fcmToken.size() >= 10 && incoming().fcmToken.size() <= 4096 &&
+          incoming().platform == 'android' &&
+          incoming().notificationsEnabled is bool &&
+          incoming().updatedAt == request.time;
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+    }
+
+    match /movies/{movieId} {
+      allow get, list: if isSignedIn();
+      allow create: if isAdmin() && isValidId(movieId) && isValidMovie(true);
+      allow update: if isAdmin() && isValidMovie(false);
+      allow delete: if isAdmin();
+    }
+
+    match /shorts/{shortId} {
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(shortId) && isValidShortCreate();
+      allow update: if isSignedIn() && (isAdmin() || isValidShortOwnerEdit() || isValidShortEngagementUpdate());
+      allow delete: if isOwner(existing().authorUid) || isAdmin();
+
+      match /comments/{commentId} {
+        allow get, list: if isSignedIn();
+        allow create: if isSignedIn() &&
+          isValidId(commentId) &&
+          exists(/databases/$(database)/documents/shorts/$(shortId)) &&
+          isValidComment(shortId, true);
+        allow update: if (isOwner(existing().authorUid) || isAdmin()) && isValidComment(shortId, false);
+        allow delete: if isOwner(existing().authorUid) || isAdmin();
+      }
+    }
+
+    function isValidMovieReview(isCreate) {
+      return incoming().keys().hasOnly([
+          'movieId', 'userId', 'authorName', 'rating', 'comment', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().movieId is string && incoming().movieId.size() >= 1 && incoming().movieId.size() <= 120 &&
+        incoming().authorName is string && incoming().authorName.size() >= 1 && incoming().authorName.size() <= 80 &&
+        incoming().rating is int && incoming().rating >= 1 && incoming().rating <= 5 &&
+        incoming().comment is string && incoming().comment.size() <= 800 &&
+        (isCreate
+          ? (incoming().userId == request.auth.uid && incoming().createdAt == request.time)
+          : (incoming().userId == existing().userId && incoming().createdAt == existing().createdAt)) &&
+        incoming().updatedAt == request.time;
+    }
+
+    function isValidMovieCollection(isCreate) {
+      return incoming().keys().hasOnly([
+          'title', 'description', 'movieIds', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 100 &&
+        incoming().description is string && incoming().description.size() <= 500 &&
+        incoming().movieIds is list && incoming().movieIds.size() <= 100 &&
+        (isCreate
+          ? (incoming().createdBy == request.auth.uid && incoming().createdAt == request.time)
+          : (incoming().createdBy == existing().createdBy && incoming().createdAt == existing().createdAt)) &&
+        incoming().updatedAt == request.time;
+    }
+
+    function isValidMoviePreferences(userId) {
+      return incoming().keys().hasOnly([
+          'userId', 'favoriteGenres', 'preferredQualityMode',
+          'preferredAudioLanguage', 'newMovieNotifications', 'updatedAt'
+        ]) &&
+        incoming().userId == userId &&
+        incoming().favoriteGenres is list && incoming().favoriteGenres.size() <= 20 &&
+        incoming().preferredQualityMode in ['Auto', 'Data Saver', 'Best', 'Max HD'] &&
+        incoming().preferredAudioLanguage is string && incoming().preferredAudioLanguage.size() <= 16 &&
+        incoming().newMovieNotifications is bool &&
+        incoming().updatedAt == request.time;
+    }
+
+    function isValidWatchHistory(userId, contentId) {
+      return incoming().keys().hasOnly([
+          'contentId', 'userId', 'title', 'genre', 'durationLabel', 'viewedAt'
+        ]) &&
+        incoming().contentId == contentId &&
+        incoming().userId == userId &&
+        incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 140 &&
+        incoming().genre is string && incoming().genre.size() <= 60 &&
+        incoming().durationLabel is string && incoming().durationLabel.size() <= 40 &&
+        incoming().viewedAt == request.time;
+    }
+
+    function isValidAiAgentRun() {
+      return incoming().keys().hasOnly([
+          'agentId', 'actorUid', 'modelUsed', 'healthScoreLabel',
+          'summary', 'durationMs', 'findingsCount', 'createdAt'
+        ]) &&
+        incoming().actorUid == request.auth.uid &&
+        incoming().agentId is string && incoming().agentId.size() >= 1 && incoming().agentId.size() <= 60 &&
+        incoming().modelUsed is string && incoming().modelUsed.size() <= 80 &&
+        incoming().healthScoreLabel is string && incoming().healthScoreLabel.size() <= 40 &&
+        incoming().summary is string && incoming().summary.size() <= 600 &&
+        incoming().durationMs is int && incoming().durationMs >= 0 &&
+        incoming().findingsCount is int && incoming().findingsCount >= 0 &&
+        incoming().createdAt == request.time;
+    }
+
+    function isValidAiApproval(isCreate) {
+      return incoming().keys().hasOnly([
+          'agentId', 'actionType', 'targetId', 'title', 'rationale',
+          'riskLevel', 'status', 'decidedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().agentId is string && incoming().agentId.size() >= 1 && incoming().agentId.size() <= 60 &&
+        incoming().actionType is string && incoming().actionType.size() >= 1 && incoming().actionType.size() <= 80 &&
+        incoming().targetId is string && incoming().targetId.size() <= 140 &&
+        incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 160 &&
+        incoming().rationale is string && incoming().rationale.size() <= 600 &&
+        incoming().riskLevel in ['LOW', 'MEDIUM', 'HIGH'] &&
+        incoming().status in ['pending', 'approved', 'rejected'] &&
+        incoming().decidedBy is string && incoming().decidedBy.size() <= 128 &&
+        (isCreate ? incoming().createdAt == request.time : incoming().createdAt == existing().createdAt) &&
+        incoming().updatedAt == request.time;
+    }
+
+    match /adminAuditLogs/{logId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && isValidId(logId) && isValidAuditLog();
+      allow update, delete: if isAdmin();
+    }
+
+    match /movieReviews/{reviewId} {
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(reviewId) && isValidMovieReview(true);
+      allow update: if (isOwner(existing().userId) || isAdmin()) && isValidMovieReview(false);
+      allow delete: if isOwner(existing().userId) || isAdmin();
+    }
+
+    match /movieCollections/{collectionId} {
+      allow get, list: if isSignedIn();
+      allow create: if isAdmin() && isValidId(collectionId) && isValidMovieCollection(true);
+      allow update: if isAdmin() && isValidMovieCollection(false);
+      allow delete: if isAdmin();
+    }
+
+    match /aiAgentRuns/{runId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && isValidId(runId) && isValidAiAgentRun();
+      allow update, delete: if isAdmin();
+    }
+
+    match /aiApprovals/{approvalId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && isValidId(approvalId) && isValidAiApproval(true);
+      allow update: if isAdmin() && isValidAiApproval(false);
+      allow delete: if isAdmin();
+    }
+
+    match /users/{userId}/moviePreferences/{docId} {
+      allow get, list: if isOwner(userId) || isAdmin();
+      allow create, update: if isOwner(userId) && docId == 'settings' && isValidMoviePreferences(userId);
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    function isValidAnnouncement() {
+      return incoming().keys().hasOnly([
+          'title', 'message', 'category', 'severity', 'targetAudience', 'createdBy', 'createdAt'
+        ]) &&
+        incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 120 &&
+        incoming().message is string && incoming().message.size() >= 1 && incoming().message.size() <= 600 &&
+        incoming().category in ['announcement', 'new_movie', 'system', 'security', 'playback'] &&
+        incoming().severity in ['INFO', 'WARNING', 'CRITICAL'] &&
+        incoming().targetAudience in ['all', 'admins'] &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time;
+    }
+
+    match /platformAnnouncements/{announcementId} {
+      allow get, list: if isSignedIn();
+      allow create: if isAdmin() && isValidId(announcementId) && isValidAnnouncement();
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    match /users/{userId}/watchHistory/{contentId} {
+      allow get, list: if isOwner(userId) || isAdmin();
+      allow create, update: if isOwner(userId) && isValidId(contentId) && isValidWatchHistory(userId, contentId);
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    match /users/{userId}/blocks/{blockedUid} {
+      allow get, list: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && isValidId(blockedUid) &&
+        incoming().blockerUid == userId &&
+        incoming().blockedUid == blockedUid &&
+        incoming().createdAt == request.time;
+      allow delete: if isOwner(userId) || isAdmin();
+      allow update: if false;
+    }
+
+    match /users/{userId}/savedShorts/{shortId} {
+      allow get, list: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && isValidId(shortId) &&
+        incoming().userId == userId &&
+        incoming().shortId == shortId &&
+        incoming().savedAt == request.time;
+      allow delete: if isOwner(userId) || isAdmin();
+      allow update: if false;
+    }
+
+    match /users/{userId}/notifications/{notifId} {
+      allow get, list: if isOwner(userId) || isAdmin();
+      allow create: if isSignedIn() && isValidId(notifId) &&
+        incoming().recipientUid == userId &&
+        incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 140 &&
+        incoming().body is string && incoming().body.size() <= 500 &&
+        incoming().type is string && incoming().type.size() <= 40 &&
+        incoming().isRead is bool &&
+        incoming().createdAt == request.time;
+      allow update: if (isOwner(userId) || isAdmin()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['isRead']) &&
+        incoming().isRead is bool;
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    match /appConfig/studioPolicy {
+      allow get: if isSignedIn();
+      allow list: if false;
+      allow create, update: if isAdmin() &&
+        incoming().keys().hasOnly([
+          'autoPublishEnabled', 'maxSingleFileGb', 'keepOriginalFile',
+          'requireMetadataCheck', 'requirePlaybackValidation', 'updatedBy', 'updatedAt'
+        ]) &&
+        incoming().autoPublishEnabled is bool &&
+        incoming().maxSingleFileGb is int && incoming().maxSingleFileGb >= 1 && incoming().maxSingleFileGb <= 500 &&
+        incoming().keepOriginalFile is bool &&
+        incoming().requireMetadataCheck is bool &&
+        incoming().requirePlaybackValidation is bool &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /usernames/{username} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() &&
+        username.matches('^[a-z0-9_]{3,24}$') &&
+        incoming().keys().hasOnly(['username', 'userId', 'claimedAt']) &&
+        incoming().username == username &&
+        incoming().userId == request.auth.uid &&
+        incoming().claimedAt == request.time;
+      allow update: if false;
+      allow delete: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /friendRequests/{reqId} {
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(reqId) &&
+        incoming().fromUid == request.auth.uid &&
+        incoming().toUid is string && incoming().toUid != request.auth.uid &&
+        incoming().status == 'pending' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() &&
+        (existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid || isAdmin()) &&
+        incoming().fromUid == existing().fromUid &&
+        incoming().toUid == existing().toUid &&
+        incoming().status in ['pending', 'accepted', 'rejected', 'cancelled'] &&
+        incoming().updatedAt == request.time;
+      allow delete: if isSignedIn() &&
+        (existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid || isAdmin());
+    }
+
+    match /friendships/{pairId} {
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(pairId) &&
+        incoming().participants is list &&
+        incoming().participants.size() == 2 &&
+        request.auth.uid in incoming().participants &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isSignedIn() &&
+        (request.auth.uid in existing().participants || isAdmin());
+    }
+
+    match /follows/{followId} {
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(followId) &&
+        incoming().followerUid == request.auth.uid &&
+        incoming().targetUid is string && incoming().targetUid != request.auth.uid &&
+        incoming().status in ['pending', 'approved'] &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() &&
+        (existing().targetUid == request.auth.uid || isAdmin()) &&
+        incoming().status in ['pending', 'approved'] &&
+        incoming().updatedAt == request.time;
+      allow delete: if isSignedIn() &&
+        (existing().followerUid == request.auth.uid || existing().targetUid == request.auth.uid || isAdmin());
+    }
+
+    match /conversations/{convId} {
+      allow get: if isSignedIn() && (request.auth.uid in existing().participantUids || isAdmin());
+      allow list: if isSignedIn() && (request.auth.uid in resource.data.participantUids || isAdmin());
+      allow create: if isSignedIn() && isValidId(convId) &&
+        incoming().participantUids is list &&
+        incoming().participantUids.size() == 2 &&
+        request.auth.uid in incoming().participantUids &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() &&
+        (request.auth.uid in existing().participantUids || isAdmin()) &&
+        incoming().participantUids == existing().participantUids &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin();
+
+      match /messages/{msgId} {
+        allow get, list: if isSignedIn() && (
+          isAdmin() ||
+          request.auth.uid in get(/databases/$(database)/documents/conversations/$(convId)).data.participantUids
+        );
+        allow create: if isSignedIn() && isValidId(msgId) &&
+          request.auth.uid in get(/databases/$(database)/documents/conversations/$(convId)).data.participantUids &&
+          incoming().conversationId == convId &&
+          incoming().senderUid == request.auth.uid &&
+          incoming().text is string && incoming().text.size() >= 1 && incoming().text.size() <= 1500 &&
+          incoming().deliveryStatus in ['sent', 'delivered', 'read'] &&
+          incoming().createdAt == request.time;
+        allow update: if isSignedIn() &&
+          request.auth.uid in get(/databases/$(database)/documents/conversations/$(convId)).data.participantUids &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['deliveryStatus']) &&
+          incoming().deliveryStatus in ['delivered', 'read'];
+        allow delete: if isAdmin();
+      }
+    }
+
+    match /reports/{reportId} {
+      allow get, list: if isAdmin() || (isSignedIn() && resource.data.reporterUid == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(reportId) &&
+        incoming().reporterUid == request.auth.uid &&
+        incoming().targetType in ['short', 'comment', 'user', 'message', 'movie'] &&
+        incoming().targetId is string && incoming().targetId.size() >= 1 && incoming().targetId.size() <= 140 &&
+        incoming().reason is string && incoming().reason.size() >= 1 && incoming().reason.size() <= 120 &&
+        incoming().status == 'open' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update, delete: if isAdmin();
+    }
+
+    match /moderationActions/{actionId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && isValidId(actionId) &&
+        incoming().actorUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    match /movieUploadJobs/{jobId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && isValidId(jobId) &&
+        incoming().uploadedBy == request.auth.uid &&
+        incoming().fileName is string && incoming().fileName.size() >= 1 && incoming().fileName.size() <= 200 &&
+        incoming().stage in ['queued', 'validating', 'analyzing_ai', 'processing_hls', 'ready', 'auto_published', 'paused', 'failed', 'cancelled'] &&
+        incoming().progressPercent is int && incoming().progressPercent >= 0 && incoming().progressPercent <= 100 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        incoming().uploadedBy == existing().uploadedBy &&
+        incoming().stage in ['queued', 'validating', 'analyzing_ai', 'processing_hls', 'ready', 'auto_published', 'paused', 'failed', 'cancelled'] &&
+        incoming().progressPercent is int && incoming().progressPercent >= 0 && incoming().progressPercent <= 100 &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    match /shorts/{shortId}/comments/{commentId}/replies/{replyId} {
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(replyId) &&
+        incoming().shortId == shortId &&
+        incoming().commentId == commentId &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().text is string && incoming().text.size() >= 1 && incoming().text.size() <= 400 &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isSignedIn() && (existing().authorUid == request.auth.uid || isAdmin());
+    }
+
+    function isCreatorAllowedCategory(cat) {
+      return cat in ['shorts', 'profile_pictures', 'creator_images', 'community_media', 'thumbnails'];
+    }
+
+    function isValidManagedFile(isCreate) {
+      return incoming().keys().hasOnly([
+          'fileName', 'normalizedName', 'category', 'formatLabel', 'mimeType',
+          'sizeBytes', 'storageLocation', 'storagePath', 'publicUrl', 'sha256Checksum',
+          'linkedRecordType', 'linkedRecordId', 'processingStatus', 'integrityStatus',
+          'available', 'isPublic', 'versionNumber', 'backupVersionId', 'notes',
+          'uploadedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().fileName is string && incoming().fileName.size() >= 1 && incoming().fileName.size() <= 200 &&
+        incoming().category in [
+          'movies', 'shorts', 'posters', 'backdrops', 'thumbnails', 'trailers',
+          'subtitles', 'audio_tracks', 'profile_pictures', 'creator_images', 'community_media', 'other'
+        ] &&
+        incoming().sizeBytes is int && incoming().sizeBytes >= 0 &&
+        isValidHttpOrEmptyUrl(incoming().publicUrl) &&
+        incoming().processingStatus in ['pending', 'validating', 'ready', 'failed', 'archived'] &&
+        incoming().integrityStatus in ['verified', 'unchecked', 'checksum_mismatch', 'missing', 'broken_ref'] &&
+        incoming().available is bool &&
+        incoming().isPublic is bool &&
+        incoming().versionNumber is int && incoming().versionNumber >= 1 &&
+        (isCreate
+          ? (incoming().uploadedBy == request.auth.uid && incoming().createdAt == request.time)
+          : (incoming().uploadedBy == existing().uploadedBy && incoming().createdAt == existing().createdAt)) &&
+        incoming().updatedAt == request.time;
+    }
+
+    match /managedFiles/{fileId} {
+      allow get, list: if isAdmin() || (isSignedIn() && (resource.data.isPublic == true || resource.data.uploadedBy == request.auth.uid));
+      allow create: if isSignedIn() && isValidId(fileId) && isValidManagedFile(true) &&
+        (isAdmin() || isCreatorAllowedCategory(incoming().category));
+      allow update: if isSignedIn() && isValidManagedFile(false) &&
+        (isAdmin() || (existing().uploadedBy == request.auth.uid && isCreatorAllowedCategory(incoming().category)));
+      allow delete: if isAdmin() || (isSignedIn() && existing().uploadedBy == request.auth.uid && isCreatorAllowedCategory(existing().category));
+
+      match /versions/{versionId} {
+        allow get, list: if isAdmin() ||
+          (isSignedIn() && get(/databases/$(database)/documents/managedFiles/$(fileId)).data.uploadedBy == request.auth.uid);
+        allow create: if isSignedIn() && isValidId(versionId) &&
+          (isAdmin() || get(/databases/$(database)/documents/managedFiles/$(fileId)).data.uploadedBy == request.auth.uid) &&
+          incoming().fileId == fileId &&
+          incoming().versionNumber is int && incoming().versionNumber >= 1 &&
+          incoming().fileName is string && incoming().fileName.size() >= 1 && incoming().fileName.size() <= 200 &&
+          incoming().sizeBytes is int && incoming().sizeBytes >= 0 &&
+          incoming().backedUpBy == request.auth.uid &&
+          incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isAdmin();
+      }
+    }
+
+    match /appConfig/storageQuotaPolicy {
+      allow get: if isSignedIn();
+      allow list: if false;
+      allow create, update: if isAdmin() &&
+        incoming().keys().hasOnly([
+          'freeTierOnly', 'allowPaidOverages', 'firestoreFreeLimitMb',
+          'alertThresholdPercent', 'hardStopThresholdPercent', 'maxSingleFileMb',
+          'externalCdnConfigured', 'freeTierNote', 'updatedBy', 'updatedAt'
+        ]) &&
+        incoming().freeTierOnly == true &&
+        incoming().allowPaidOverages == false &&
+        incoming().firestoreFreeLimitMb is int && incoming().firestoreFreeLimitMb >= 64 && incoming().firestoreFreeLimitMb <= 1024 &&
+        incoming().alertThresholdPercent is int && incoming().alertThresholdPercent >= 50 && incoming().alertThresholdPercent <= 95 &&
+        incoming().hardStopThresholdPercent is int && incoming().hardStopThresholdPercent >= 60 && incoming().hardStopThresholdPercent <= 99 &&
+        incoming().maxSingleFileMb is int && incoming().maxSingleFileMb >= 5 && incoming().maxSingleFileMb <= 500 &&
+        incoming().externalCdnConfigured is bool &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /aiAgentTasks/{taskId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && isValidId(taskId) &&
+        incoming().actorUid == request.auth.uid &&
+        incoming().ownerAgentId is string && incoming().ownerAgentId.size() >= 1 && incoming().ownerAgentId.size() <= 60 &&
+        incoming().hopCount is int && incoming().hopCount >= 0 && incoming().hopCount <= 5 &&
+        incoming().confidencePercent is int && incoming().confidencePercent >= 0 && incoming().confidencePercent <= 100 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && incoming().updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    function isValidSocialPlatform(platform) {
+      return platform in [
+        'youtube', 'instagram', 'tiktok', 'facebook', 'x_twitter', 'threads',
+        'telegram', 'whatsapp', 'snapchat', 'discord', 'linkedin', 'reddit',
+        'pinterest', 'bluesky', 'mastodon', 'twitch', 'kick', 'vimeo',
+        'dailymotion', 'rumble', 'substack', 'medium', 'patreon', 'letterboxd',
+        'imdb', 'spotify', 'soundcloud', 'tumblr', 'vk', 'wechat', 'line',
+        'quora', 'clubhouse', 'signal', 'bereal', 'lemon8', 'snackvideo',
+        'likee', 'website_rss'
+      ];
+    }
+
+    function isValidSocialPublishTarget(target) {
+      return target in ['community_feed', 'announcement', 'both'];
+    }
+
+    function isStrictHttpsUrl(url) {
+      return url is string && url.size() >= 10 && url.size() <= 600 && url.matches('^https://.*');
+    }
+
+    function isValidSocialPage(isCreate) {
+      return incoming().keys().hasOnly([
+          'label', 'handle', 'platform', 'pageUrl', 'description',
+          'autoPublishEnabled', 'requireApprovalBeforePublish', 'cadenceHours',
+          'publishTarget', 'lastPublishedAtMs', 'postsPublishedCount',
+          'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().label is string && incoming().label.size() >= 1 && incoming().label.size() <= 80 &&
+        incoming().handle is string && incoming().handle.size() <= 60 &&
+        isValidSocialPlatform(incoming().platform) &&
+        isStrictHttpsUrl(incoming().pageUrl) &&
+        incoming().description is string && incoming().description.size() <= 300 &&
+        incoming().autoPublishEnabled is bool &&
+        incoming().requireApprovalBeforePublish is bool &&
+        incoming().cadenceHours is int && incoming().cadenceHours >= 1 && incoming().cadenceHours <= 168 &&
+        isValidSocialPublishTarget(incoming().publishTarget) &&
+        incoming().lastPublishedAtMs is int && incoming().lastPublishedAtMs >= 0 &&
+        incoming().postsPublishedCount is int && incoming().postsPublishedCount >= 0 &&
+        (isCreate
+          ? (incoming().createdBy == request.auth.uid && incoming().createdAt == request.time)
+          : (incoming().createdBy == existing().createdBy && incoming().createdAt == existing().createdAt)) &&
+        incoming().updatedAt == request.time;
+    }
+
+    function isValidSocialAiPost(isCreate) {
+      return incoming().keys().hasOnly([
+          'pageId', 'pageLabel', 'platform', 'sourcePageUrl', 'title', 'caption',
+          'hashtags', 'callToAction', 'relatedMovieTitle', 'publishTarget',
+          'status', 'aiGenerated', 'modelUsed', 'createdBy', 'publishedAt',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().pageId is string && incoming().pageId.size() <= 128 &&
+        incoming().pageLabel is string && incoming().pageLabel.size() <= 80 &&
+        isValidSocialPlatform(incoming().platform) &&
+        isStrictHttpsUrl(incoming().sourcePageUrl) &&
+        incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 120 &&
+        incoming().caption is string && incoming().caption.size() >= 1 && incoming().caption.size() <= 1000 &&
+        incoming().hashtags is list && incoming().hashtags.size() <= 8 &&
+        incoming().callToAction is string && incoming().callToAction.size() <= 120 &&
+        incoming().relatedMovieTitle is string && incoming().relatedMovieTitle.size() <= 140 &&
+        isValidSocialPublishTarget(incoming().publishTarget) &&
+        incoming().status in ['draft', 'published', 'rejected'] &&
+        incoming().aiGenerated is bool &&
+        incoming().modelUsed is string && incoming().modelUsed.size() <= 80 &&
+        (!('publishedAt' in incoming()) || incoming().publishedAt == null || incoming().publishedAt is timestamp) &&
+        (isCreate
+          ? (incoming().createdBy == request.auth.uid && incoming().createdAt == request.time)
+          : (incoming().createdBy == existing().createdBy && incoming().createdAt == existing().createdAt)) &&
+        incoming().updatedAt == request.time;
+    }
+
+    match /socialPages/{pageId} {
+      allow get, list: if isSignedIn();
+      allow create: if isAdmin() && isValidId(pageId) && isValidSocialPage(true);
+      allow update: if isAdmin() && isValidSocialPage(false);
+      allow delete: if isAdmin();
+    }
+
+    match /socialAiPosts/{postId} {
+      allow get, list: if isAdmin() || (isSignedIn() && resource.data.status == 'published');
+      allow create: if isAdmin() && isValidId(postId) && isValidSocialAiPost(true);
+      allow update: if isAdmin() && isValidSocialAiPost(false);
+      allow delete: if isAdmin();
+    }
+
+    function isValidOptionalHttpsUrl(url) {
+      return url is string && (url.size() == 0 || isStrictHttpsUrl(url));
+    }
+
+    match /appConfig/aiHandoverPolicy {
+      allow get, list: if isSignedIn();
+      allow create, update: if isAdmin() &&
+        incoming().keys().hasOnly([
+          'availabilityMode', 'handoverActive', 'handoverMode', 'authorizedAgentIds',
+          'adminContactPolicy', 'consentConfirmedAtMs', 'lastStoppedAtMs',
+          'autoHandoverOnExitDisabled', 'updatedBy', 'updatedAt'
+        ]) &&
+        incoming().availabilityMode in ['available', 'busy', 'temporarily_away', 'ai_handover_active', 'manual_only'] &&
+        incoming().handoverActive is bool &&
+        incoming().handoverMode in ['supervised', 'autonomous'] &&
+        incoming().authorizedAgentIds is list && incoming().authorizedAgentIds.size() <= 20 &&
+        incoming().adminContactPolicy in ['friend_request_required', 'approval_before_private', 'approved_friends_only'] &&
+        incoming().consentConfirmedAtMs is int && incoming().consentConfirmedAtMs >= 0 &&
+        incoming().lastStoppedAtMs is int && incoming().lastStoppedAtMs >= 0 &&
+        incoming().autoHandoverOnExitDisabled == true &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /platformEvents/{eventId} {
+      allow get, list: if isSignedIn();
+      allow create, update: if isAdmin() && isValidId(eventId) &&
+        incoming().keys().hasOnly([
+          'title', 'description', 'eventType', 'startAtMs', 'endAtMs',
+          'relatedMovieId', 'streamUrl', 'hostName', 'status', 'reminderCount',
+          'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 120 &&
+        incoming().description is string && incoming().description.size() <= 500 &&
+        incoming().eventType in ['premiere', 'watch_party', 'live_stream', 'announcement'] &&
+        incoming().startAtMs is int && incoming().startAtMs >= 0 &&
+        incoming().endAtMs is int && incoming().endAtMs >= incoming().startAtMs &&
+        incoming().relatedMovieId is string && incoming().relatedMovieId.size() <= 128 &&
+        isValidOptionalHttpsUrl(incoming().streamUrl) &&
+        incoming().hostName is string && incoming().hostName.size() <= 80 &&
+        incoming().status in ['scheduled', 'live', 'ended', 'cancelled'] &&
+        incoming().reminderCount is int && incoming().reminderCount >= 0 &&
+        incoming().createdBy is string &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    match /users/{userId}/eventReminders/{eventId} {
+      allow get, list: if isOwner(userId) || isAdmin();
+      allow create, update: if isOwner(userId) && isValidId(eventId) &&
+        incoming().keys().hasOnly(['eventId', 'userId', 'eventTitle', 'startAtMs', 'createdAt']) &&
+        incoming().eventId == eventId &&
+        incoming().userId == userId &&
+        incoming().eventTitle is string && incoming().eventTitle.size() <= 120 &&
+        incoming().startAtMs is int && incoming().startAtMs >= 0 &&
+        incoming().createdAt == request.time;
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    match /users/{userId}/favoriteSounds/{soundId} {
+      allow get, list: if isOwner(userId) || isAdmin();
+      allow create, update: if isOwner(userId) && isValidId(soundId) &&
+        incoming().keys().hasOnly(['soundId', 'title', 'creatorName', 'savedAt']) &&
+        incoming().soundId == soundId &&
+        incoming().title is string && incoming().title.size() <= 100 &&
+        incoming().creatorName is string && incoming().creatorName.size() <= 80 &&
+        incoming().savedAt == request.time;
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    match /shortsSounds/{soundId} {
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(soundId) &&
+        incoming().keys().hasOnly([
+          'title', 'creatorUid', 'creatorName', 'audioUrl', 'durationLabel',
+          'category', 'licenseType', 'allowReuse', 'attributionNote',
+          'usageCount', 'isActive', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 100 &&
+        incoming().creatorUid == request.auth.uid &&
+        incoming().creatorName is string && incoming().creatorName.size() <= 80 &&
+        isValidOptionalHttpsUrl(incoming().audioUrl) &&
+        incoming().durationLabel is string && incoming().durationLabel.size() <= 20 &&
+        incoming().category is string && incoming().category.size() <= 40 &&
+        incoming().licenseType in ['original_only', 'reusable_permitted', 'licensed_verified'] &&
+        incoming().allowReuse is bool &&
+        (incoming().licenseType != 'original_only' || incoming().allowReuse == false) &&
+        incoming().attributionNote is string && incoming().attributionNote.size() <= 240 &&
+        incoming().usageCount is int && incoming().usageCount == 0 &&
+        incoming().isActive == true &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && (existing().creatorUid == request.auth.uid || isAdmin()) &&
+        incoming().creatorUid == existing().creatorUid &&
+        incoming().licenseType in ['original_only', 'reusable_permitted', 'licensed_verified'] &&
+        (incoming().licenseType != 'original_only' || incoming().allowReuse == false) &&
+        isValidOptionalHttpsUrl(incoming().audioUrl) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isSignedIn() && (existing().creatorUid == request.auth.uid || isAdmin());
+    }
+
+    match /groupRooms/{roomId} {
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(roomId) &&
+        incoming().keys().hasOnly([
+          'name', 'description', 'privacy', 'ownerUid', 'ownerName',
+          'memberUids', 'moderatorUids', 'lastMessagePreview', 'lastSenderName',
+          'isMutedByDefault', 'isActive', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().name is string && incoming().name.size() >= 2 && incoming().name.size() <= 60 &&
+        incoming().description is string && incoming().description.size() <= 240 &&
+        incoming().privacy in ['public_invite', 'friends_only', 'invite_only'] &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().ownerName is string && incoming().ownerName.size() <= 80 &&
+        incoming().memberUids is list && request.auth.uid in incoming().memberUids &&
+        incoming().moderatorUids is list && request.auth.uid in incoming().moderatorUids &&
+        incoming().isActive == true &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && (
+        isAdmin() ||
+        existing().ownerUid == request.auth.uid ||
+        request.auth.uid in existing().memberUids ||
+        (existing().privacy == 'public_invite' &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt']))
+      ) &&
+      incoming().ownerUid == existing().ownerUid &&
+      incoming().updatedAt == request.time;
+      allow delete: if isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+
+      match /messages/{msgId} {
+        allow get, list: if isSignedIn() && (
+          isAdmin() ||
+          request.auth.uid in get(/databases/$(database)/documents/groupRooms/$(roomId)).data.memberUids
+        );
+        allow create: if isSignedIn() && isValidId(msgId) &&
+          request.auth.uid in get(/databases/$(database)/documents/groupRooms/$(roomId)).data.memberUids &&
+          incoming().roomId == roomId &&
+          incoming().senderUid == request.auth.uid &&
+          incoming().text is string && incoming().text.size() >= 1 && incoming().text.size() <= 1500 &&
+          isValidOptionalHttpsUrl(incoming().sharedLink) &&
+          incoming().createdAt == request.time;
+        allow update: if isSignedIn() &&
+          request.auth.uid in get(/databases/$(database)/documents/groupRooms/$(roomId)).data.memberUids &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['reactions']);
+        allow delete: if isAdmin() || (isSignedIn() && existing().senderUid == request.auth.uid);
+      }
+    }
+  }
+}

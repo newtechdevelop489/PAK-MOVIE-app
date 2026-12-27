@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Zindapakwatch</string>
+    <string name="nav_home">Inicio</string>
+    <string name="nav_explore">Explorar</string>
+    <string name="nav_movies">Películas</string>
+    <string name="nav_shorts">Cortos</string>
+    <string name="nav_docs_short">Docs</string>
+    <string name="nav_my_list">Mi lista</string>
+    <string name="nav_search">Buscar</string>
+    <string name="nav_profile">Perfil</string>
+    <string name="action_play">Reproducir</string>
+    <string name="action_more_info">Más info</string>
+    <string name="action_my_list">Mi lista</string>
+    <string name="action_share">Compartir</string>
+    <string name="action_close">Cerrar</string>
+    <string name="player_quality">Calidad</string>
+    <string name="player_equalizer">Ecualizador</string>
+    <string name="player_audio_and_subtitles">Audio y subtítulos</string>
+    <string name="setting_language_title">Idioma</string>
+    <string name="search_input_placeholder">Buscar películas, cortos, documentales…</string>
+    <string name="profile_title">Perfil</string>
+</resources>

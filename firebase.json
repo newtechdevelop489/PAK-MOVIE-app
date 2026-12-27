@@ -1,0 +1,12 @@
+{
+  "firestore": {
+    "database": "ai-studio-android-zindapak-512e48cf-890e-4b61-a117-8118d053d95b",
+    "rules": "firestore.rules"
+  },
+  "emulators": {
+    "firestore": {
+      "host": "127.0.0.1",
+      "port": 8085
+    }
+  }
+}

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Zindapakwatch</string>
+    <string name="nav_home">Ana Sayfa</string>
+    <string name="nav_explore">Keşfet</string>
+    <string name="nav_movies">Filmler</string>
+    <string name="nav_shorts">Kısalar</string>
+    <string name="nav_docs_short">Belgesel</string>
+    <string name="nav_my_list">Listem</string>
+    <string name="nav_search">Ara</string>
+    <string name="nav_profile">Profil</string>
+    <string name="action_play">Oynat</string>
+    <string name="action_more_info">Daha Fazla</string>
+    <string name="action_my_list">Listem</string>
+    <string name="action_share">Paylaş</string>
+    <string name="action_close">Kapat</string>
+    <string name="player_quality">Kalite</string>
+    <string name="player_equalizer">Ekolayzer</string>
+    <string name="player_audio_and_subtitles">Ses ve Altyazı</string>
+    <string name="setting_language_title">Dil</string>
+    <string name="search_input_placeholder">Film, kısa film veya belgesel ara…</string>
+    <string name="profile_title">Profil</string>
+</resources>
